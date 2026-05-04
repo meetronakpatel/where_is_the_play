@@ -1,0 +1,290 @@
+
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+.wrap{padding:1rem 0;}
+.top-bar{display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem;flex-wrap:wrap;gap:8px;}
+.progress{font-size:13px;color:var(--color-text-secondary);}
+.score-badge{font-size:13px;font-weight:500;padding:4px 12px;border-radius:20px;background:var(--color-background-secondary);color:var(--color-text-primary);border:0.5px solid var(--color-border-secondary);}
+.card{background:var(--color-background-primary);border:0.5px solid var(--color-border-tertiary);border-radius:12px;padding:1rem 1.25rem;margin-bottom:1rem;}
+.scenario-label{font-size:12px;font-weight:500;color:var(--color-text-secondary);margin-bottom:8px;letter-spacing:0.03em;}
+.diamond-wrap{display:flex;justify-content:center;margin-bottom:1rem;}
+.q-text{font-size:15px;font-weight:500;color:var(--color-text-primary);margin-bottom:4px;}
+.q-sub{font-size:12px;color:var(--color-text-secondary);margin-bottom:12px;}
+.choices{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px;}
+.choice-btn{display:flex;align-items:center;gap:8px;padding:9px 12px;border-radius:8px;border:0.5px solid var(--color-border-secondary);background:var(--color-background-secondary);cursor:pointer;font-size:13px;color:var(--color-text-primary);text-align:left;transition:background 0.12s;}
+.choice-btn:hover:not(.locked){background:var(--color-background-tertiary);}
+.choice-btn.selected{border-color:#378ADD;background:#E6F1FB;color:#0C447C;}
+.choice-btn.reveal-correct{border-color:#1D9E75;background:#E1F5EE;color:#085041;}
+.choice-btn.reveal-wrong{border-color:#E24B4A;background:#FCEBEB;color:#A32D2D;}
+.chk{width:16px;height:16px;border-radius:3px;border:1.5px solid var(--color-border-secondary);flex-shrink:0;background:var(--color-background-primary);}
+.choice-btn.selected .chk{background:#378ADD;border-color:#378ADD;}
+.choice-btn.reveal-correct .chk{background:#1D9E75;border-color:#1D9E75;}
+.choice-btn.reveal-wrong .chk{background:#E24B4A;border-color:#E24B4A;}
+.chk-svg{width:10px;height:10px;display:block;margin:2px auto;}
+.action-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;}
+.btn{padding:8px 18px;border-radius:8px;border:0.5px solid var(--color-border-secondary);background:var(--color-background-secondary);font-size:13px;font-weight:500;cursor:pointer;color:var(--color-text-primary);}
+.btn:hover{background:var(--color-background-tertiary);}
+.btn-next{border-color:#378ADD;background:#E6F1FB;color:#0C447C;}
+.btn-next:hover{background:#d0e8f8;}
+.feedback{font-size:13px;padding:9px 12px;border-radius:8px;margin-bottom:10px;line-height:1.5;}
+.feedback.correct{background:#E1F5EE;color:#085041;border:0.5px solid #5DCAA5;}
+.feedback.wrong{background:#FCEBEB;color:#A32D2D;border:0.5px solid #F09595;}
+.nav-dots{display:flex;gap:3px;flex-wrap:wrap;margin-bottom:1rem;}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--color-border-secondary);cursor:pointer;flex-shrink:0;}
+.dot.active{background:#378ADD;}
+.dot.ok{background:#1D9E75;}
+.dot.bad{background:#E24B4A;}
+.filter-section{margin-bottom:1rem;}
+.filter-label{font-size:12px;color:var(--color-text-secondary);margin-bottom:6px;}
+.filter-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:6px;}
+.fbtn{font-size:12px;padding:6px 10px;border-radius:8px;border:0.5px solid var(--color-border-secondary);background:var(--color-background-secondary);cursor:pointer;color:var(--color-text-secondary);text-align:center;transition:background 0.12s;}
+.fbtn:hover{background:var(--color-background-tertiary);}
+.fbtn.on{background:#EEEDFE;color:#3C3489;border-color:#7F77DD;font-weight:500;}
+.legend-row{display:flex;gap:14px;font-size:11px;color:var(--color-text-secondary);margin-bottom:6px;justify-content:center;}
+.ldot{width:9px;height:9px;border-radius:50%;display:inline-block;vertical-align:middle;margin-right:3px;}
+</style>
+
+<div class="wrap">
+<h2 class="sr-only">Where's the play — softball force-out quiz filtered by fielding position</h2>
+
+<div class="top-bar">
+  <div>
+    <div style="font-size:17px;font-weight:500;color:var(--color-text-primary);margin-bottom:2px;">Where's the play?</div>
+    <div class="progress" id="prog"></div>
+  </div>
+  <div class="score-badge" id="score-badge">Score: 0 / 0</div>
+</div>
+
+<div class="filter-section">
+  <div class="filter-label">Play as which fielder?</div>
+  <div class="filter-grid" id="filter-grid"></div>
+</div>
+
+<div class="nav-dots" id="nav-dots"></div>
+
+<div class="card">
+  <div class="scenario-label" id="slabel"></div>
+  <div class="legend-row">
+    <span><span class="ldot" style="background:#9333ea"></span>Runner on base</span>
+    <span><span class="ldot" style="background:#eab308;border:1px solid #b45309"></span>Ball in play</span>
+  </div>
+  <div class="diamond-wrap">
+    <svg id="fsvg" width="224" height="214" viewBox="0 0 224 214"></svg>
+  </div>
+  <div class="q-text">Check ALL correct answers — where can you throw for a force out?</div>
+  <div class="q-sub" id="qsub"></div>
+  <div class="choices" id="choices"></div>
+  <div class="feedback" id="feedback" style="display:none"></div>
+  <div class="action-row">
+    <button class="btn" id="check-btn" onclick="checkAnswer()">Check answer</button>
+    <button class="btn btn-next" id="next-btn" onclick="nextQ()" style="display:none">Next →</button>
+  </div>
+</div>
+</div>
+
+<script>
+const POS = {
+  pitcher:   {x:112,y:108,label:'Pitcher'},
+  catcher:   {x:112,y:174,label:'Catcher'},
+  first:     {x:162,y:124,label:'1st baseman'},
+  second:    {x:112,y:72, label:'2nd baseman'},
+  shortstop: {x:74, y:84, label:'Shortstop'},
+  third:     {x:62, y:124,label:'3rd baseman'},
+  left:      {x:36, y:46, label:'Left fielder'},
+  center:    {x:112,y:20, label:'Center fielder'},
+  right:     {x:186,y:46, label:'Right fielder'}
+};
+
+const FILTER_ORDER = [
+  {key:'all',      label:'All positions'},
+  {key:'pitcher',  label:'Pitcher'},
+  {key:'catcher',  label:'Catcher'},
+  {key:'first',    label:'1st baseman'},
+  {key:'second',   label:'2nd baseman'},
+  {key:'shortstop',label:'Shortstop'},
+  {key:'third',    label:'3rd baseman'},
+  {key:'left',     label:'Left fielder'},
+  {key:'center',   label:'Center fielder'},
+  {key:'right',    label:'Right fielder'}
+];
+
+const BASE = {home:{x:112,y:180},first:{x:164,y:128},second:{x:112,y:76},third:{x:60,y:128}};
+const BASE_LABEL = {home:'Home plate',first:'1st base',second:'2nd base',third:'3rd base'};
+const ALL_CHOICES = ['Home plate','1st base','2nd base','3rd base'];
+
+const RUNNER_SETS = [
+  {id:'1b',   label:'Runner on 1st',         bases:[1]},
+  {id:'2b',   label:'Runner on 2nd',         bases:[2]},
+  {id:'3b',   label:'Runner on 3rd',         bases:[3]},
+  {id:'1b2b', label:'Runners on 1st & 2nd',  bases:[1,2]},
+  {id:'1b3b', label:'Runners on 1st & 3rd',  bases:[1,3]},
+  {id:'2b3b', label:'Runners on 2nd & 3rd',  bases:[2,3]}
+];
+
+function getForceOuts(bases) {
+  const b = new Set(bases);
+  const forced = new Set();
+  forced.add('first');
+  if(b.has(1)) forced.add('second');
+  if(b.has(1)&&b.has(2)) forced.add('third');
+  if(b.has(1)&&b.has(2)&&b.has(3)) forced.add('home');
+  return forced;
+}
+
+function getLeadForce(forced) {
+  if(forced.has('home'))   return 'home';
+  if(forced.has('third'))  return 'third';
+  if(forced.has('second')) return 'second';
+  return 'first';
+}
+
+function getExplanation(bases, forced, lead) {
+  const forceList = [...forced].map(k=>BASE_LABEL[k]).join(', ');
+  const leadLabel = BASE_LABEL[lead];
+  if(forced.size===1) return `Only 1st base is a force out — the batter must run. Throw to 1st!`;
+  return `Force outs at: ${forceList}. Best play is the lead runner at ${leadLabel} — but any force base is correct!`;
+}
+
+function shuffle(arr) {
+  const a=[...arr];
+  for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}
+  return a;
+}
+
+function buildScenarios() {
+  const all=[];
+  for(const rs of RUNNER_SETS){
+    for(const [pk] of Object.entries(POS)){
+      const forced=getForceOuts(rs.bases);
+      const lead=getLeadForce(forced);
+      all.push({
+        rid:rs.id, rLabel:rs.label, bases:rs.bases,
+        ballPos:pk, ballLabel:POS[pk].label,
+        correct:new Set([...forced].map(k=>BASE_LABEL[k])),
+        lead:BASE_LABEL[lead],
+        explanation:getExplanation(rs.bases,forced,lead)
+      });
+    }
+  }
+  return shuffle(all);
+}
+
+const allScenarios = buildScenarios();
+let filtered = [...allScenarios];
+let cur=0, selected=new Set(), answered=[], correct=0, attempts=0;
+let currentFilter='all';
+
+function buildFilterButtons() {
+  const grid = document.getElementById('filter-grid');
+  FILTER_ORDER.forEach(f=>{
+    const b=document.createElement('button');
+    b.className='fbtn'+(f.key==='all'?' on':'');
+    b.textContent=f.label;
+    b.id='fbtn-'+f.key;
+    b.onclick=()=>setFilter(f.key);
+    grid.appendChild(b);
+  });
+}
+
+function setFilter(f) {
+  currentFilter=f;
+  document.querySelectorAll('.fbtn').forEach(b=>b.classList.remove('on'));
+  document.getElementById('fbtn-'+f).classList.add('on');
+  filtered = f==='all' ? [...allScenarios] : allScenarios.filter(s=>s.ballPos===f);
+  cur=0; selected=new Set(); answered=[]; correct=0; attempts=0;
+  renderDots(); renderQ(); updScore();
+}
+
+function drawField(bases, ballPosKey) {
+  const svg=document.getElementById('fsvg');
+  let h='';
+  h+=`<rect width="224" height="214" fill="#3d6b35" rx="4"/>`;
+  h+=`<polygon points="${BASE.home.x},${BASE.home.y} ${BASE.first.x},${BASE.first.y} ${BASE.second.x},${BASE.second.y} ${BASE.third.x},${BASE.third.y}" fill="#c2935a"/>`;
+  h+=`<line x1="${BASE.home.x}" y1="${BASE.home.y}" x2="${BASE.first.x}" y2="${BASE.first.y}" stroke="white" stroke-width="1" opacity="0.5"/>`;
+  h+=`<line x1="${BASE.home.x}" y1="${BASE.home.y}" x2="${BASE.third.x}" y2="${BASE.third.y}" stroke="white" stroke-width="1" opacity="0.5"/>`;
+  [BASE.first,BASE.second,BASE.third].forEach(b=>{
+    h+=`<rect x="${b.x-5}" y="${b.y-5}" width="10" height="10" fill="white" transform="rotate(45,${b.x},${b.y})"/>`;
+  });
+  h+=`<polygon points="${BASE.home.x-5},${BASE.home.y} ${BASE.home.x},${BASE.home.y-7} ${BASE.home.x+5},${BASE.home.y} ${BASE.home.x+5},${BASE.home.y+5} ${BASE.home.x-5},${BASE.home.y+5}" fill="white"/>`;
+  const bmap={1:BASE.first,2:BASE.second,3:BASE.third};
+  bases.forEach(b=>{const c=bmap[b];h+=`<circle cx="${c.x}" cy="${c.y}" r="9" fill="#9333ea" opacity="0.92"/>`;});
+  for(const[pk,pv] of Object.entries(POS)){
+    if(pk!==ballPosKey) h+=`<circle cx="${pv.x}" cy="${pv.y}" r="4" fill="#7c2d12" opacity="0.75"/>`;
+  }
+  const bp=POS[ballPosKey];
+  h+=`<circle cx="${bp.x}" cy="${bp.y}" r="8" fill="#eab308" stroke="#b45309" stroke-width="1.2"/>`;
+  svg.innerHTML=h;
+}
+
+function renderQ() {
+  const s=filtered[cur];
+  if(!s){document.getElementById('slabel').textContent='No scenarios.';return;}
+  document.getElementById('prog').textContent=`Question ${cur+1} of ${filtered.length}`;
+  document.getElementById('slabel').textContent=`${s.rLabel}  ·  You are: ${s.ballLabel}`;
+  document.getElementById('qsub').textContent=`Best throw: lead runner at ${s.lead}`;
+  drawField(s.bases,s.ballPos);
+  const done=answered[cur]!==undefined;
+  selected=new Set();
+  const ch=document.getElementById('choices');
+  ch.innerHTML='';
+  ALL_CHOICES.forEach(c=>{
+    const btn=document.createElement('button');
+    btn.className='choice-btn'+(done?' locked':'');
+    btn.setAttribute('data-v',c);
+    const isC=s.correct.has(c);
+    if(done) btn.classList.add(isC?'reveal-correct':'reveal-wrong');
+    const tick=isC&&done?`<svg class="chk-svg" viewBox="0 0 10 10"><polyline points="1.5,5 4,7.5 8.5,2.5" fill="none" stroke="white" stroke-width="1.8" stroke-linecap="round"/></svg>`:'';
+    btn.innerHTML=`<span class="chk">${tick}</span><span>${c}</span>`;
+    if(!done) btn.onclick=()=>toggle(c,btn);
+    ch.appendChild(btn);
+  });
+  const fb=document.getElementById('feedback');
+  if(done){
+    fb.style.display='block';
+    fb.className='feedback '+(answered[cur]?'correct':'wrong');
+    fb.innerHTML=`<strong>${answered[cur]?'Correct!':'Not quite.'}</strong> ${s.explanation}`;
+    document.getElementById('check-btn').style.display='none';
+    document.getElementById('next-btn').style.display=cur<filtered.length-1?'inline-block':'none';
+  } else {
+    fb.style.display='none';
+    document.getElementById('check-btn').style.display='inline-block';
+    document.getElementById('next-btn').style.display='none';
+  }
+}
+
+function toggle(val,btn) {
+  if(selected.has(val)){selected.delete(val);btn.classList.remove('selected');btn.querySelector('.chk').innerHTML='';}
+  else{selected.add(val);btn.classList.add('selected');btn.querySelector('.chk').innerHTML=`<svg class="chk-svg" viewBox="0 0 10 10"><polyline points="1.5,5 4,7.5 8.5,2.5" fill="none" stroke="white" stroke-width="1.8" stroke-linecap="round"/></svg>`;}
+}
+
+function checkAnswer() {
+  const s=filtered[cur];
+  if(selected.size===0) return;
+  const isCorrect=[...s.correct].every(v=>selected.has(v))&&[...selected].every(v=>s.correct.has(v));
+  answered[cur]=isCorrect;
+  attempts++; if(isCorrect) correct++;
+  updScore(); renderDots(); renderQ();
+}
+
+function nextQ() {
+  if(cur<filtered.length-1){cur++;selected=new Set();renderDots();renderQ();}
+}
+
+function renderDots() {
+  const c=document.getElementById('nav-dots');
+  c.innerHTML='';
+  filtered.forEach((_,i)=>{
+    const d=document.createElement('div');
+    d.className='dot'+(i===cur?' active':answered[i]===true?' ok':answered[i]===false?' bad':'');
+    d.onclick=()=>{cur=i;selected=new Set();renderDots();renderQ();};
+    c.appendChild(d);
+  });
+}
+
+function updScore(){
+  document.getElementById('score-badge').textContent=`Score: ${correct} / ${attempts}`;
+}
+
+buildFilterButtons();
+renderDots();renderQ();updScore();
+</script>
